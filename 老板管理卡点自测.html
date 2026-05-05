@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>老板管理卡点自测</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+
+/* 头部 */
+.header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: #fff; padding: 40px 20px 30px; text-align: center; }
+.header h1 { font-size: 22px; font-weight: 700; margin-bottom: 8px; letter-spacing: 2px; }
+.header .subtitle { font-size: 14px; opacity: 0.85; margin-bottom: 16px; }
+.header .author { font-size: 12px; opacity: 0.7; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 12px; margin-top: 8px; }
+
+/* 说明区 */
+.intro { background: #fff; margin: 12px; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.intro p { font-size: 14px; color: #666; margin-bottom: 6px; }
+.intro .highlight { color: #e74c3c; font-weight: 600; }
+
+/* 题目区 */
+.section-title { background: #fff; margin: 16px 12px 0; padding: 14px 20px; border-radius: 12px 12px 0 0; font-size: 16px; font-weight: 700; color: #1a1a2e; border-left: 4px solid #e74c3c; }
+.question-card { background: #fff; margin: 2px 12px 12px; padding: 20px; border-radius: 0 0 12px 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.question-card:first-of-type { border-radius: 0; margin-top: 0; }
+.question-num { display: inline-block; background: #e74c3c; color: #fff; width: 24px; height: 24px; border-radius: 50%; text-align: center; line-height: 24px; font-size: 13px; font-weight: 700; margin-right: 8px; }
+.question-text { font-size: 15px; font-weight: 600; margin-bottom: 14px; color: #1a1a2e; }
+
+/* 选项 */
+.option { background: #f8f9fa; border: 2px solid #e9ecef; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; display: flex; align-items: flex-start; }
+.option:hover { border-color: #e74c3c; background: #fff5f5; }
+.option.selected { border-color: #e74c3c; background: #fff0f0; }
+.option-letter { display: inline-block; min-width: 22px; height: 22px; border-radius: 50%; border: 2px solid #ccc; text-align: center; line-height: 20px; font-size: 13px; font-weight: 700; margin-right: 10px; flex-shrink: 0; margin-top: 1px; color: #999; transition: all 0.2s; }
+.option.selected .option-letter { background: #e74c3c; border-color: #e74c3c; color: #fff; }
+.option-text { font-size: 14px; color: #444; flex: 1; }
+
+/* 未答题提示 */
+.unanswered-tip { color: #e74c3c; font-size: 13px; margin-top: 8px; display: none; }
+
+/* 提交按钮 */
+.submit-area { padding: 20px 12px 30px; text-align: center; }
+.btn-submit { background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff; border: none; padding: 16px 60px; border-radius: 30px; font-size: 17px; font-weight: 700; cursor: pointer; letter-spacing: 2px; box-shadow: 0 4px 15px rgba(231,76,60,0.4); transition: all 0.2s; }
+.btn-submit:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(231,76,60,0.5); }
+.btn-submit:active { transform: translateY(0); }
+.btn-submit:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; transform: none; }
+
+/* 结果页 */
+.result-page { display: none; background: #fff; min-height: 100vh; }
+.result-header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: #fff; padding: 30px 20px; text-align: center; }
+.result-header h2 { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
+.result-header .type-name { font-size: 26px; font-weight: 800; margin: 10px 0; color: #ffd700; }
+.result-header .type-sub { font-size: 14px; opacity: 0.85; }
+
+.result-body { padding: 20px; }
+.result-block { background: #f8f9fa; border-radius: 12px; padding: 20px; margin-bottom: 16px; border-left: 4px solid; }
+.result-block.boss { border-color: #e74c3c; }
+.result-block.team { border-color: #3498db; }
+.result-block.why { border-color: #f39c12; }
+.result-block.cost { border-color: #9b59b6; }
+.result-block.fix { border-color: #27ae60; }
+
+.result-block .block-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; }
+.result-block .block-title .icon { margin-right: 8px; font-size: 18px; }
+.result-block .block-content { font-size: 14px; color: #555; line-height: 1.8; }
+
+.result-closing { background: linear-gradient(135deg, #1a1a2e, #0f3460); border-radius: 12px; padding: 24px; margin: 20px 0; text-align: center; color: #fff; }
+.result-closing .closing-text { font-size: 14px; line-height: 1.8; margin-bottom: 16px; opacity: 0.9; }
+.result-closing .cta { font-size: 16px; font-weight: 700; color: #ffd700; margin-bottom: 12px; }
+.result-closing .contact { font-size: 13px; opacity: 0.8; line-height: 1.8; }
+
+/* 重新测试 */
+.btn-retry { background: #fff; color: #1a1a2e; border: 2px solid #1a1a2e; padding: 12px 40px; border-radius: 30px; font-size: 15px; font-weight: 600; cursor: pointer; margin: 20px auto; display: block; transition: all 0.2s; }
+.btn-retry:hover { background: #1a1a2e; color: #fff; }
+
+/* 进度条 */
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, #e74c3c, #f39c12); z-index: 100; transition: width 0.3s; }
+
+/* 动画 */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.fade-in { animation: fadeInUp 0.5s ease-out; }
+</style>
+</head>
+<body>
+
+<!-- 进度条 -->
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+
+<!-- 答题页 -->
+<div id="quizPage">
+
+<!-- 头部 -->
+<div class="header">
+  <h1>老板管理卡点自测</h1>
+  <div class="subtitle">3分钟，看清你的管理卡点在哪</div>
+  <div class="author">依靖｜企业老板陪跑教练</div>
+</div>
+
+<!-- 说明 -->
+<div class="intro">
+  <p>✦ 共14题，每题选一个最符合你的选项</p>
+  <p>✦ 没有对错，凭<span class="highlight">第一直觉</span>选</p>
+  <p>✦ 答完自动出结果</p>
+</div>
+
+<!-- 第一部分标题 -->
+<div class="section-title">一、你的管理类型</div>
+
+<!-- Q1 -->
+<div class="question-card" data-q="1">
+  <div class="question-text"><span class="question-num">1</span>下属出错的时候，你的第一反应是？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">算了，我来处理吧，省得越搞越乱</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">怎么搞的？跟你说几遍了？按我说的重新做</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">这里不行，改一下……还是不行，再改……</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">自己看着办吧，搞定了告诉我</span></div>
+</div>
+
+<!-- Q2 -->
+<div class="question-card" data-q="2">
+  <div class="question-text"><span class="question-num">2</span>你最常说的一句话是？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">"我来我来"</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">"按我说的做"</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">"还不够好"</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">"你看着办"</span></div>
+</div>
+
+<!-- Q3 -->
+<div class="question-card" data-q="3">
+  <div class="question-text"><span class="question-num">3</span>交给下属的事，你通常怎么跟进？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">做到一半就忍不住接手了</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">每个细节都要过问、审批</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">反复改，不到满意不出手</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">交出去就不问了，有问题再说</span></div>
+</div>
+
+<!-- Q4 -->
+<div class="question-card" data-q="4">
+  <div class="question-text"><span class="question-num">4</span>你加班最常见的原因是？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">帮下属收拾烂摊子</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">各种审批和决策堆在一起</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">方案改了又改，总觉得还差一点</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">放手后问题不断，最后还是我回来收拾</span></div>
+</div>
+
+<!-- Q5 -->
+<div class="question-card" data-q="5">
+  <div class="question-text"><span class="question-num">5</span>如果让你放手一周不管公司，你会？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">不行，他们搞不定的</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">不行，肯定要出事</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">不行，标准会降下来的</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">行啊，但回来可能一团糟</span></div>
+</div>
+
+<!-- Q6 -->
+<div class="question-card" data-q="6">
+  <div class="question-text"><span class="question-num">6</span>你的团队最像什么状态？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">他们习惯等我来解决，不会主动扛事</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">没有我的点头，谁也不敢自己做主</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">改来改去，效率很低</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">各干各的，方向经常跑偏</span></div>
+</div>
+
+<!-- Q7 -->
+<div class="question-card" data-q="7">
+  <div class="question-text"><span class="question-num">7</span>你觉得团队最大的问题是？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">他们不够独立，什么事都要找我</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">他们不够主动，什么事都等我说</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">他们不够细致，什么事都差一点</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">他们不主动汇报，问题总是最后才暴露</span></div>
+</div>
+
+<!-- 第二部分标题 -->
+<div class="section-title" style="margin-top:16px;">二、你的团队卡点</div>
+
+<!-- Q8 -->
+<div class="question-card" data-q="8">
+  <div class="question-text"><span class="question-num">8</span>你的核心干部，提拔之后表现如何？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">还是习惯自己冲在前面干，不会带人</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">能执行但不会拆目标，大目标下去全员迷茫</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">反复确认每个细节，就是不敢拍板</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">状态起伏大，好的时候很好、差的时候很丧</span></div>
+</div>
+
+<!-- Q9 -->
+<div class="question-card" data-q="9">
+  <div class="question-text"><span class="question-num">9</span>开完会，团队的状态通常是？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">等你安排具体任务才动</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">知道要做什么，但不知道为什么做</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">不敢拍板，大小事都要回来确认一遍</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">各自理解不同，做出来的东西对不上</span></div>
+</div>
+
+<!-- Q10 -->
+<div class="question-card" data-q="10">
+  <div class="question-text"><span class="question-num">10</span>你想放权的时候，卡在哪？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">放下去怕出错，最后还是自己扛回来</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">不知道边界在哪，放多了怕失控</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">放了又收，团队觉得"放权是假的"</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">根本不知道怎么放，干脆不管</span></div>
+</div>
+
+<!-- Q11 -->
+<div class="question-card" data-q="11">
+  <div class="question-text"><span class="question-num">11</span>你最近三个月的状态，最像哪个？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">每天像救火队员，到处扑火</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">事必躬亲，没有一件事离得开我</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">方案改了无数版，迟迟定不下来</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">以为放出去了，但最后还是我收拾残局</span></div>
+</div>
+
+<!-- Q12 -->
+<div class="question-card" data-q="12">
+  <div class="question-text"><span class="question-num">12</span>同样的问题，在你的公司出现的频率？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">换了人还是一样——感觉问题不在人</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">总是不同的人犯同样的错</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">反复修改还是不满意，一直定不下来</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">问题反复出现，但没人主动提出来</span></div>
+</div>
+
+<!-- Q13 -->
+<div class="question-card" data-q="13">
+  <div class="question-text"><span class="question-num">13</span>你和核心干部之间，沟通最卡在哪？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">他们不主动找我，我总是最后一个知道问题</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">说了很多遍，但他们好像听不懂我想要什么</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">讨论了半天，最后还是要我亲自定稿</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">重要的事总是说不透，信息一层层衰减</span></div>
+</div>
+
+<!-- Q14 -->
+<div class="question-card" data-q="14">
+  <div class="question-text"><span class="question-num">14</span>如果用一个词形容你现在的感觉？</div>
+  <div class="option" data-value="A" onclick="selectOption(this)"><span class="option-letter">A</span><span class="option-text">累——我推着所有人走</span></div>
+  <div class="option" data-value="B" onclick="selectOption(this)"><span class="option-letter">B</span><span class="option-text">烦——什么事都要我来拍板</span></div>
+  <div class="option" data-value="C" onclick="selectOption(this)"><span class="option-letter">C</span><span class="option-text">焦——怎么都不够好，时间不够用</span></div>
+  <div class="option" data-value="D" onclick="selectOption(this)"><span class="option-letter">D</span><span class="option-text">空——放不出也收不拢</span></div>
+</div>
+
+<!-- 提交 -->
+<div class="submit-area">
+  <button class="btn-submit" onclick="submitQuiz()">查看我的卡点类型</button>
+</div>
+
+</div><!-- 答题页结束 -->
+
+<!-- 结果页 -->
+<div id="resultPage" class="result-page"></div>
+
+<script>
+// 记录答案
+var answers = {};
+var totalQuestions = 14;
+
+function selectOption(el) {
+  var card = el.closest('.question-card');
+  var qNum = card.getAttribute('data-q');
+  // 取消同题其他选项
+  var options = card.querySelectorAll('.option');
+  for (var i = 0; i < options.length; i++) {
+    options[i].classList.remove('selected');
+  }
+  // 选中当前
+  el.classList.add('selected');
+  answers[qNum] = el.getAttribute('data-value');
+  // 更新进度条
+  updateProgress();
+}
+
+function updateProgress() {
+  var answered = Object.keys(answers).length;
+  var pct = Math.round((answered / totalQuestions) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+function submitQuiz() {
+  // 检查是否全部作答
+  var unanswered = [];
+  for (var i = 1; i <= totalQuestions; i++) {
+    if (!answers[i]) {
+      unanswered.push(i);
+    }
+  }
+  if (unanswered.length > 0) {
+    alert('还有第 ' + unanswered.join('、') + ' 题未作答，请全部答完再提交。');
+    // 滚动到第一个未答题
+    var firstUn = document.querySelector('[data-q="' + unanswered[0] + '"]');
+    if (firstUn) firstUn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  // 统计ABCD
+  var count = { A: 0, B: 0, C: 0, D: 0 };
+  for (var key in answers) {
+    count[answers[key]]++;
+  }
+
+  // 找最大值
+  var maxType = 'A';
+  var maxCount = 0;
+  var types = ['A', 'B', 'C', 'D'];
+  for (var i = 0; i < types.length; i++) {
+    if (count[types[i]] > maxCount) {
+      maxCount = count[types[i]];
+      maxType = types[i];
+    }
+  }
+
+  // 检查是否有并列
+  var tied = [];
+  for (var i = 0; i < types.length; i++) {
+    if (count[types[i]] === maxCount) {
+      tied.push(types[i]);
+    }
+  }
+
+  // 生成结果
+  showResult(maxType, count, tied);
+}
+
+function showResult(type, count, tied) {
+  var resultData = {
+    A: {
+      name: '拯救型老板',
+      sub: '→ 执行思维未转换',
+      boss: '你习惯亲自上场，把问题解决掉。\n你觉得：与其解释半天，不如自己动手更快。',
+      team: '干部还是习惯"自己干"，不会带人。\n一遇到问题，团队本能地等你出手。\n你越来越忙，团队却始终长不出来。',
+      why: '你总是把问题接过去解决，\n久而久之，他们只需要"把事做完"，\n不需要"为结果负责"。\n\n不是他们不想成长，\n是你从来没有给他们"承担结果"的机会。',
+      cost: '你推着所有人走，身心俱疲。\n团队依赖你，你也离不开他们。',
+      fix: '从"帮他们做" → 到"让他们承担结果"\n先从小事开始：交办之后，不接手。\n哪怕他们做得不如你，也先忍住。'
+    },
+    B: {
+      name: '控制型老板',
+      sub: '→ 不会带队',
+      boss: '你习惯把关键决策握在自己手里。\n你觉得：只有我拍板，才不会出大错。',
+      team: '干部能执行，但不会拆目标。\n任务下去之后，团队依然迷茫。\n你越忙，团队越依赖；你一不在，事情就卡住。',
+      why: '长期由你做判断，\n团队只需要执行，不需要思考。\n\n不是他们不想主动，\n是你从来没有让他们"先做判断"。',
+      cost: '你成了团队的瓶颈。\n所有事都等你，你也走不开。',
+      fix: '从"我来定" → 到"他们先判断，我再校准"\n下次布置任务，先问：你觉得该怎么定？\n听他们的判断，再补你的校准。'
+    },
+    C: {
+      name: '完美型老板',
+      sub: '→ 放权焦虑',
+      boss: '你对结果要求很高，反复打磨。\n你觉得：差不多不行，必须做到最好。',
+      team: '你想放，但总忍不住收回来。\n团队慢慢觉得：放权是假的。\n节奏变慢，团队不敢承担，也不敢尝试。',
+      why: '标准过高 + 反复修改，\n让团队更在意"不出错"，而不是"做判断"。\n\n不是他们不想负责，\n是你的标准让他们觉得"我做不到最好"。',
+      cost: '你在精益求精，团队在等你的修改意见。\n效率低下，大家都累。',
+      fix: '从"做到最好" → 到"先做出来，再优化"\n给团队设定"及格线"，而不是"完美线"。\n先完成，再完美。'
+    },
+    D: {
+      name: '甩手掌柜型老板',
+      sub: '→ 心力不足 + 精力透支',
+      boss: '你愿意放手，但缺少过程关注。\n你觉得：我请人就是为了不用自己干。',
+      team: '你很累，但团队没有更强。\n推不动，也收不拢。\n看似轻松一段时间，但后面会更累。',
+      why: '放手之后缺少节奏和检核，\n问题积累，最终回到你身上。\n\n不是他们不想做好，\n是你从来没有给他们"清晰的节奏"。',
+      cost: '放手 = 放任。\n你以为在授权，实际在失控边缘。',
+      fix: '从"放手不管" → 到"定目标 + 做检核"\n放手不等于不问。\n定好检查节点，比事事盯更有效。'
+    }
+  };
+
+  var data = resultData[type];
+  var tiedNote = '';
+  if (tied.length > 1) {
+    var typeNames = { A: '拯救型', B: '控制型', C: '完美型', D: '甩手掌柜型' };
+    var tiedNames = [];
+    for (var i = 0; i < tied.length; i++) {
+      tiedNames.push(typeNames[tied[i]]);
+    }
+    tiedNote = '<div style="background:#fff3cd;border-radius:8px;padding:14px;margin:0 0 16px;font-size:13px;color:#856404;line-height:1.6;">💡 提示：你有 ' + tiedNames.join('、') + ' 两种类型得分相同，说明你在不同场景下会切换模式，这是更值得觉察的信号。</div>';
+  }
+
+  // 统计展示
+  var statsHtml = '<div style="display:flex;justify-content:center;gap:12px;margin:16px 0;flex-wrap:wrap;">';
+  var labels = { A: '拯救型', B: '控制型', C: '完美型', D: '甩手掌柜型' };
+  var colors = { A: '#e74c3c', B: '#3498db', C: '#f39c12', D: '#9b59b6' };
+  for (var k in labels) {
+    var isActive = k === type;
+    statsHtml += '<div style="text-align:center;padding:10px 16px;border-radius:10px;background:' + (isActive ? colors[k] : '#f0f0f0') + ';color:' + (isActive ? '#fff' : '#666') + ';font-weight:' + (isActive ? '700' : '400') + ';">';
+    statsHtml += '<div style="font-size:22px;font-weight:800;">' + count[k] + '</div>';
+    statsHtml += '<div style="font-size:12px;margin-top:2px;">' + labels[k] + '</div>';
+    statsHtml += '</div>';
+  }
+  statsHtml += '</div>';
+
+  var html = '';
+  html += '<div class="result-header fade-in">';
+  html += '<h2>你的管理卡点类型</h2>';
+  html += '<div class="type-name">' + data.name + '</div>';
+  html += '<div class="type-sub">' + data.sub + '</div>';
+  html += '</div>';
+
+  html += '<div class="result-body fade-in">';
+  html += statsHtml;
+  html += tiedNote;
+
+  html += '<div class="result-block boss"><div class="block-title"><span class="icon">👤</span>你是这样的老板</div><div class="block-content">' + data.boss.replace(/\n/g, '<br>') + '</div></div>';
+
+  html += '<div class="result-block team"><div class="block-title"><span class="icon">👥</span>所以你的团队变成了这样</div><div class="block-content">' + data.team.replace(/\n/g, '<br>') + '</div></div>';
+
+  html += '<div class="result-block why"><div class="block-title"><span class="icon">🔗</span>为什么？因为你的管理方式</div><div class="block-content">' + data.why.replace(/\n/g, '<br>') + '</div></div>';
+
+  html += '<div class="result-block cost"><div class="block-title"><span class="icon">⚠️</span>你正在承受的代价</div><div class="block-content">' + data.cost.replace(/\n/g, '<br>') + '</div></div>';
+
+  html += '<div class="result-block fix"><div class="block-title"><span class="icon">💡</span>破局关键</div><div class="block-content">' + data.fix.replace(/\n/g, '<br>') + '</div></div>';
+
+  html += '<div class="result-closing">';
+  html += '<div class="closing-text">很多老板会发现：<br>团队的问题，看起来是执行问题，<br>但背后，往往是管理方式在起作用。</div>';
+  html += '<div class="cta">📩 想更具体看你的情况？</div>';
+  html += '<div class="contact">扫码预约线上诊断，免费解读自测结果<br>依靖｜企业老板陪跑教练<br>电话/微信：13067243944</div>';
+  html += '</div>';
+
+  html += '<button class="btn-retry" onclick="retryQuiz()">重新测试</button>';
+  html += '</div>';
+
+  // 显示结果页，隐藏答题页
+  document.getElementById('quizPage').style.display = 'none';
+  document.getElementById('resultPage').style.display = 'block';
+  document.getElementById('resultPage').innerHTML = html;
+  document.getElementById('progressBar').style.display = 'none';
+  window.scrollTo(0, 0);
+}
+
+function retryQuiz() {
+  answers = {};
+  document.getElementById('quizPage').style.display = 'block';
+  document.getElementById('resultPage').style.display = 'none';
+  document.getElementById('progressBar').style.display = 'block';
+  document.getElementById('progressBar').style.width = '0%';
+  // 清除所有选中
+  var options = document.querySelectorAll('.option');
+  for (var i = 0; i < options.length; i++) {
+    options[i].classList.remove('selected');
+  }
+  window.scrollTo(0, 0);
+}
+</script>
+
+</body>
+</html>
